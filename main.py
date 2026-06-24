@@ -1,10 +1,10 @@
 import json
 from os.path import dirname, abspath, join
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException
 from fastapi.responses import RedirectResponse
 from fastapi.staticfiles import StaticFiles
 
-
+    
 current_dir = dirname(abspath(__file__))
 wellknown_path = join(current_dir, ".well-known")
 historical_data = join(current_dir, "weather.json")
@@ -31,8 +31,33 @@ def countries():
     return list(data.keys())
 
 
+@app.get('/countries/{country}/cities')
+def cities(country: str):
+    """Return list of cities for a given country/region.
+
+    Example test case: GET /countries/Spain/cities
+    """
+    if country not in data:
+        raise HTTPException(status_code=404, detail="Country not found")
+    return list(data[country].keys())
+
+
+@app.get('/cities/{country}')
+def cities_by_country(country: str):
+    """Alternative route: return list of cities for a given country."""
+    if country not in data:
+        raise HTTPException(status_code=404, detail="Country not found")
+    return list(data[country].keys())
+
+
 @app.get('/countries/{country}/{city}/{month}')
 def monthly_average(country: str, city: str, month: str):
+    if country not in data:
+        raise HTTPException(status_code=404, detail="Country not found")
+    if city not in data[country]:
+        raise HTTPException(status_code=404, detail="City not found")
+    if month not in data[country][city]:
+        raise HTTPException(status_code=404, detail="Month not found")
     return data[country][city][month]
 
 # Generate the OpenAPI schema:
